@@ -1,11 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useMemos } from '@/hooks/useMemos'
 import { Memo, MemoFormData } from '@/types/memo'
 import MemoList from '@/components/MemoList'
 import MemoForm from '@/components/MemoForm'
 import MemoDetailModal from '@/components/MemoDetailModal'
+import { localStorageUtils } from '@/utils/localStorage'
+import { importMemosAction } from '@/app/actions/memoActions'
 
 export default function Home() {
   const {
@@ -20,12 +22,41 @@ export default function Home() {
     updateMemoSummary,
     searchMemos,
     filterByCategory,
+    reloadMemos,
   } = useMemos()
 
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingMemo, setEditingMemo] = useState<Memo | null>(null)
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
   const [viewingMemo, setViewingMemo] = useState<Memo | null>(null)
+  const migrationAttempted = useRef(false)
+
+  useEffect(() => {
+    if (loading || migrationAttempted.current) return
+    migrationAttempted.current = true
+
+    if (localStorageUtils.isMigrated()) return
+
+    const localMemos = localStorageUtils.getMemos()
+    if (localMemos.length === 0) {
+      localStorageUtils.markMigrated()
+      return
+    }
+
+    ;(async () => {
+      try {
+        const { imported } = await importMemosAction(localMemos)
+        if (imported > 0) {
+          localStorageUtils.markMigrated()
+          localStorageUtils.clearMemos()
+          await reloadMemos()
+          console.log(`${imported}개의 로컬 메모를 Supabase로 이전했습니다.`)
+        }
+      } catch (error) {
+        console.error('로컬 메모 이전 실패:', error)
+      }
+    })()
+  }, [loading, reloadMemos])
 
   const handleCreateMemo = (formData: MemoFormData) => {
     createMemo(formData)

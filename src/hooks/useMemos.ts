@@ -16,7 +16,6 @@ export const useMemos = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
 
-  // 메모 로드
   useEffect(() => {
     let mounted = true
     ;(async () => {
@@ -35,17 +34,12 @@ export const useMemos = () => {
     }
   }, [])
 
-  // 메모 생성
-  const createMemo = useCallback(
-    async (formData: MemoFormData): Promise<Memo> => {
-      const created = await createMemoAction(formData)
-      setMemos(prev => [created, ...prev])
-      return created
-    },
-    []
-  )
+  const createMemo = useCallback(async (formData: MemoFormData): Promise<Memo> => {
+    const created = await createMemoAction(formData)
+    setMemos(prev => [created, ...prev])
+    return created
+  }, [])
 
-  // 메모 업데이트
   const updateMemo = useCallback(
     async (id: string, formData: MemoFormData): Promise<void> => {
       const updated = await updateMemoAction(id, formData)
@@ -54,23 +48,19 @@ export const useMemos = () => {
     []
   )
 
-  // 메모 삭제
   const deleteMemo = useCallback(async (id: string): Promise<void> => {
     await deleteMemoAction(id)
     setMemos(prev => prev.filter(memo => memo.id !== id))
   }, [])
 
-  // 메모 검색
   const searchMemos = useCallback((query: string): void => {
     setSearchQuery(query)
   }, [])
 
-  // 카테고리 필터링
   const filterByCategory = useCallback((category: string): void => {
     setSelectedCategory(category)
   }, [])
 
-  // 특정 메모 가져오기
   const getMemoById = useCallback(
     (id: string): Memo | undefined => {
       return memos.find(memo => memo.id === id)
@@ -78,7 +68,6 @@ export const useMemos = () => {
     [memos]
   )
 
-  // 메모 요약 업데이트
   const updateMemoSummary = useCallback(
     async (id: string, summary: string): Promise<void> => {
       await updateMemoSummaryAction(id, summary)
@@ -91,16 +80,13 @@ export const useMemos = () => {
     []
   )
 
-  // 필터링된 메모 목록
   const filteredMemos = useMemo(() => {
     let filtered = memos
 
-    // 카테고리 필터링
     if (selectedCategory !== 'all') {
       filtered = filtered.filter(memo => memo.category === selectedCategory)
     }
 
-    // 검색 필터링
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter(
@@ -114,12 +100,18 @@ export const useMemos = () => {
     return filtered
   }, [memos, selectedCategory, searchQuery])
 
-  // 모든 메모 삭제
-  const clearAllMemos = useCallback((): void => {
-    console.warn('clearAllMemos is not supported with Supabase backend.')
+  const reloadMemos = useCallback(async () => {
+    setLoading(true)
+    try {
+      const loaded = await listMemos()
+      setMemos(loaded)
+    } catch (error) {
+      console.error('Failed to reload memos:', error)
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  // 통계 정보
   const stats = useMemo(() => {
     const totalMemos = memos.length
     const categoryCounts = memos.reduce(
@@ -138,7 +130,6 @@ export const useMemos = () => {
   }, [memos, filteredMemos])
 
   return {
-    // 상태
     memos: filteredMemos,
     allMemos: memos,
     loading,
@@ -146,18 +137,15 @@ export const useMemos = () => {
     selectedCategory,
     stats,
 
-    // 메모 CRUD
     createMemo,
     updateMemo,
     deleteMemo,
     getMemoById,
     updateMemoSummary,
 
-    // 필터링 & 검색
     searchMemos,
     filterByCategory,
 
-    // 유틸리티
-    clearAllMemos,
+    reloadMemos,
   }
 }

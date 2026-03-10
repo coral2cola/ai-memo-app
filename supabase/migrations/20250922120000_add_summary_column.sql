@@ -1,5 +1,3 @@
--- Add AI summary column to memos table
-ALTER TABLE public.memos ADD COLUMN IF NOT EXISTS ai_summary TEXT;
-
--- Add index for summary searches
-CREATE INDEX IF NOT EXISTS idx_memos_ai_summary ON public.memos (ai_summary);
+-- ai_summary column is now included in the init migration (20250922000000_init_memos.sql).
+-- This file is kept for migration history compatibility.
+-- Original: ALTER TABLE public.memos ADD COLUMN IF NOT EXISTS ai_summary TEXT;

@@ -16,6 +16,7 @@ create table if not exists public.memos (
   content text not null,
   category memo_category not null default 'personal',
   tags text[] not null default '{}',
+  ai_summary text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -38,6 +39,7 @@ for each row execute function public.set_updated_at();
 create index if not exists idx_memos_created_at on public.memos (created_at desc);
 create index if not exists idx_memos_category on public.memos (category);
 create index if not exists idx_memos_tags_gin on public.memos using gin (tags);
+create index if not exists idx_memos_ai_summary on public.memos (ai_summary);
 
 -- RLS
 alter table public.memos enable row level security;
@@ -51,5 +53,3 @@ begin
     create policy "Allow anon all" on public.memos for all to anon using (true) with check (true);
   end if;
 end $$;
-
-

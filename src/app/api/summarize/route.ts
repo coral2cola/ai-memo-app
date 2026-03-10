@@ -15,17 +15,13 @@ export async function POST(request: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY
     if (!apiKey) {
       return NextResponse.json(
-        { error: 'Gemini API 키가 설정되지 않았습니다.' },
+        { error: 'Gemini API 키가 설정되지 않았습니다. .env 파일에 GEMINI_API_KEY를 설정해주세요.' },
         { status: 500 }
       )
     }
 
-    // Google Gemini AI 클라이언트 초기화
-    const genAI = new GoogleGenAI({
-      apiKey: apiKey,
-    })
+    const ai = new GoogleGenAI({ apiKey })
 
-    // 메모 요약을 위한 프롬프트 구성
     const prompt = `다음 메모 내용을 간결하고 명확하게 요약해주세요. 핵심 내용과 중요한 포인트들을 포함하여 3-5문장으로 요약해주세요.
 
 메모 내용:
@@ -33,19 +29,16 @@ ${content}
 
 요약:`
 
-    // Gemini 2.0 Flash 모델로 콘텐츠 생성
-    const response = await genAI.models.generateContent({
-      model: 'gemini-2.0-flash-001',
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash-lite',
       contents: prompt,
       config: {
         maxOutputTokens: 200,
         temperature: 0.3,
-        topK: 40,
-        topP: 0.95,
       },
     })
 
-    const summary = response.candidates?.[0]?.content?.parts?.[0]?.text
+    const summary = response.text
 
     if (!summary) {
       return NextResponse.json(

@@ -6,6 +6,19 @@ import { Memo, MemoFormData } from '@/types/memo'
 
 const TABLE = 'memos'
 
+function rowToMemo(row: Record<string, unknown>): Memo {
+  return {
+    id: row.id as string,
+    title: row.title as string,
+    content: row.content as string,
+    category: row.category as string,
+    tags: (row.tags as string[]) || [],
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+    aiSummary: row.ai_summary as string | undefined,
+  }
+}
+
 export async function listMemos(): Promise<Memo[]> {
   const supabase = supabaseServerClient()
   const { data, error } = await supabase
@@ -15,16 +28,7 @@ export async function listMemos(): Promise<Memo[]> {
 
   if (error) throw new Error(error.message)
 
-  return (data || []).map(row => ({
-    id: row.id,
-    title: row.title,
-    content: row.content,
-    category: row.category,
-    tags: row.tags || [],
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    aiSummary: row.ai_summary,
-  })) as Memo[]
+  return (data || []).map(rowToMemo)
 }
 
 export async function createMemoAction(formData: MemoFormData): Promise<Memo> {
@@ -42,18 +46,8 @@ export async function createMemoAction(formData: MemoFormData): Promise<Memo> {
 
   if (error) throw new Error(error.message)
 
-  const memo: Memo = {
-    id: data!.id,
-    title: data!.title,
-    content: data!.content,
-    category: data!.category,
-    tags: data!.tags || [],
-    createdAt: data!.created_at,
-    updatedAt: data!.updated_at,
-    aiSummary: data!.ai_summary,
-  }
   revalidatePath('/')
-  return memo
+  return rowToMemo(data!)
 }
 
 export async function updateMemoAction(
@@ -75,18 +69,8 @@ export async function updateMemoAction(
 
   if (error) throw new Error(error.message)
 
-  const memo: Memo = {
-    id: data!.id,
-    title: data!.title,
-    content: data!.content,
-    category: data!.category,
-    tags: data!.tags || [],
-    createdAt: data!.created_at,
-    updatedAt: data!.updated_at,
-    aiSummary: data!.ai_summary,
-  }
   revalidatePath('/')
-  return memo
+  return rowToMemo(data!)
 }
 
 export async function updateMemoSummaryAction(
@@ -108,4 +92,30 @@ export async function deleteMemoAction(id: string): Promise<void> {
   const { error } = await supabase.from(TABLE).delete().eq('id', id)
   if (error) throw new Error(error.message)
   revalidatePath('/')
+}
+
+export async function importMemosAction(
+  memos: Memo[]
+): Promise<{ imported: number }> {
+  const supabase = supabaseServerClient()
+
+  const rows = memos.map(memo => ({
+    title: memo.title,
+    content: memo.content,
+    category: memo.category,
+    tags: memo.tags,
+    ai_summary: memo.aiSummary || null,
+    created_at: memo.createdAt,
+    updated_at: memo.updatedAt,
+  }))
+
+  const { data, error } = await supabase
+    .from(TABLE)
+    .insert(rows)
+    .select('id')
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath('/')
+  return { imported: data?.length ?? 0 }
 }

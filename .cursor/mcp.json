@@ -1,15 +1,7 @@
 {
   "mcpServers": {
     "supabase": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@supabase/mcp-server-supabase@0.4.5",
-        "--project-ref=<project-ref>"
-      ],
-      "env": {
-        "SUPABASE_ACCESS_TOKEN": "<personal-access-token>"
-      }
+      "url": "https://mcp.supabase.com/mcp?project_ref=batyxtmohfbbqkocwwar&features=account%2Cdatabase%2Cdocs%2Cdevelopment"
     },
     "playwright-mcp": {
       "command": "npx",
